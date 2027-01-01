@@ -35,8 +35,7 @@ config.json
 *.wav
 *.mp3
 *.part
-test_*.py
-!tests/test_offline.py
+/test_*.py
 selftest_result.json
 offline_selftest_result.json
 *.log
