@@ -38,3 +38,6 @@
 - API Key 仅存储于本机用户配置目录或读取环境变量，不写入知识库文档与去重文件。
 - 构建期从 whisper.cpp 官方 GitHub Release 拉取固定版本引擎并强校验 SHA256，精简 zip 可复现构建且不将第三方二进制提交进 Git。
 - 内置引擎时同步内嵌并释放 whisper.cpp 的 MIT License 文本，发布包附带 `THIRD_PARTY_NOTICES.md`。
+
+### Fixed
+- 修复在非中文区域设置（如英文版 Windows，stdout 为 cp1252）下，`kb_mcp_stdio.py --search` 与 CLI `--search` 输出中文内容时抛出 `UnicodeEncodeError` 的问题（统一改为 UTF-8 字节写入）。

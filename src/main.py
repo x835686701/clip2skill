@@ -35,7 +35,12 @@ def main():
             except Exception:
                 pass
         for r in search_skills(cfg["kb_root"], q, limit):
-            print(f"=== [{r['id']}] {r['title']} ({r['category']}, {r['value_score']}/10) ===\n{r['raw']}\n")
+            line = f"=== [{r['id']}] {r['title']} ({r['category']}, {r['value_score']}/10) ===\n{r['raw']}\n\n"
+            if sys.stdout is not None and hasattr(sys.stdout, "buffer"):
+                sys.stdout.buffer.write(line.encode("utf-8", errors="replace"))
+                sys.stdout.buffer.flush()
+            elif sys.stdout is not None:
+                sys.stdout.write(line)
         return
 
     if "--self-test-offline" in args:

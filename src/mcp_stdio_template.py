@@ -338,6 +338,17 @@ def run_stdio():
             out.flush()
 
 
+def _write_line(text=""):
+    # 显式按 UTF-8 字节写出，避免非中文 Windows（如英文系统 cp1252/charmap）打印中文报错
+    s = str(text) + "\n"
+    buf = getattr(sys.stdout, "buffer", None)
+    if buf is not None:
+        buf.write(s.encode("utf-8", errors="replace"))
+        buf.flush()
+    elif sys.stdout is not None:
+        sys.stdout.write(s)
+
+
 def main():
     if "--search" in sys.argv:
         i = sys.argv.index("--search")
@@ -345,18 +356,21 @@ def main():
         limit = 5
         if "--limit" in sys.argv:
             j = sys.argv.index("--limit")
-            if j + 1 < len(sys.argv):
-                limit = int(sys.argv[j + 1])
+            try:
+                if j + 1 < len(sys.argv):
+                    limit = int(sys.argv[j + 1])
+            except Exception:
+                limit = 5
         res = search_skills(get_kb_root(), q, limit)
         if not res:
-            print(f"未检索到与「{q}」相关的技能文档。")
+            _write_line(f"未检索到与「{q}」相关的技能文档。")
             return
         for idx, r in enumerate(res, 1):
-            print(f"=== 结果 {idx} ===")
-            print(_fmt_brief(r))
+            _write_line(f"=== 结果 {idx} ===")
+            _write_line(_fmt_brief(r))
             if "--full" in sys.argv:
-                print("\n" + r["raw"])
-            print()
+                _write_line("\n" + r["raw"])
+            _write_line()
         return
     run_stdio()
 
