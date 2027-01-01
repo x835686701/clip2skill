@@ -10,9 +10,19 @@ import argparse
 import hashlib
 import io
 import os
+import sys
 import tempfile
 import urllib.request
 import zipfile
+
+
+def _force_utf8_console():
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
 
 WHISPER_CPP_TAG = "b5907"
 ORIG_ZIP_URL = f"https://github.com/ggml-org/whisper.cpp/releases/download/{WHISPER_CPP_TAG}/whisper-bin-x64.zip"
@@ -155,6 +165,7 @@ def _extract_and_pack(orig_zip: str, out_zip: str) -> None:
 
 
 if __name__ == "__main__":
+    _force_utf8_console()
     parser = argparse.ArgumentParser(description="下载并精简打包官方 whisper.cpp 引擎")
     parser.add_argument("--force", action="store_true", help="强制重新下载生成")
     parser.add_argument("--local-zip", default="", help="使用本地已下载的官方 whisper-bin-x64.zip（免下载，仍需通过 SHA256 校验）")

@@ -13,9 +13,21 @@ import sys
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+def _force_utf8_console():
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
 def main():
+    _force_utf8_console()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from fetch_whisper_engine import ensure_engine_assets
+    # 当 --local-zip 未提供时由 build.py 从 ensure_engine_assets 拉取，这里不重复导入 print 阻塞问题
+    from fetch_whisper_engine import ensure_engine_assets, _force_utf8_console as _ff
+    _ff()
 
     local_zip = ""
     if "--local-zip" in sys.argv:
