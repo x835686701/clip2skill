@@ -59,7 +59,7 @@ python scripts/build.py --local-zip "你的路径/whisper-bin-x64.zip"
 - 涉及文件或配置写入时，必须使用 pytest 的 `tmp_path` 或设置环境变量 `CLIP2SKILL_HOME` 指向临时目录，**严禁污染开发者真实知识库与配置**。
 - 真实链路的联网自检保留为手动工具：
   ```bash
-  python src/selftest.py   # 或在 src 目录下 python -c "import selftest; selftest.run_self_test()"
+  Clip2Skill.exe --self-test D:\your\kb\path   # 或在 src 目录下 python -c "import selftest; selftest.run_self_test()"
   Clip2Skill.exe --self-test D:\tmp\kb-selftest   # 打包后的完整联网自检（链接解析→下载→本地转写→入库→MCP）
   Clip2Skill.exe --self-test-offline D:\tmp\kb-offline  # 打包后的离线自检
   ```
