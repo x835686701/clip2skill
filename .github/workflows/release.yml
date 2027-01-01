@@ -1,0 +1,109 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要发布的已有 tag（如 v0.1.0）"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    name: Build & Publish Windows Release
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Resolve and verify release tag matches APP_VERSION
+        shell: pwsh
+        run: |
+          $refName = "${{ github.event.inputs.tag || github.ref_name }}"
+          $version = $refName -replace '^v', ''
+          $content = Get-Content -Raw -Encoding UTF8 "src/config.py"
+          $m = [regex]::Match($content, 'APP_VERSION\s*=\s*"([^"]+)"')
+          $appVersion = $m.Groups[1].Value
+          Write-Output "Resolved tag=$refName, APP_VERSION=$appVersion"
+          if ($version -ne $appVersion) {
+              throw "版本不一致：Tag 为 $version，但 src/config.py 的 APP_VERSION 为 $appVersion。请先修改 APP_VERSION 再发版。"
+          }
+          "RELEASE_TAG=$refName" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run offline unit tests
+        run: python -m pytest
+
+      - name: Build Clip2Skill.exe
+        run: python scripts/build.py
+
+      - name: Verify packaged EXE (offline self-test)
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "clip2skill-release-smoke"
+          $p = Start-Process -FilePath ".\dist\Clip2Skill.exe" -ArgumentList "--self-test-offline", $out -Wait -PassThru
+          $logFile = Join-Path $out "offline_selftest.log"
+          if (Test-Path $logFile) { Get-Content $logFile -Encoding UTF8 }
+          if ($p.ExitCode -ne 0) { throw "Release EXE offline self-test failed with exit code $($p.ExitCode)" }
+
+      - name: Package release zip and SHA256 checksums
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP "release-stage"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item "dist/Clip2Skill.exe" $stage
+          Copy-Item "README.md", "README_EN.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md" $stage
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/Clip2Skill-windows-x64-$env:RELEASE_VERSION.zip" -Force
+          $lines = Get-ChildItem -Path dist -Filter "Clip2Skill*.zip" | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $($_.Filename)" }
+          $lines | Out-File -FilePath (Join-Path (Get-Location) "dist\SHA256SUMS.txt") -Encoding ascii -Force
+
+      - name: Prepare release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $text = Get-Content -Raw -Encoding UTF8 "CHANGELOG.md"
+          $m = [regex]::Match($text, "(?s)(##\s*\[$env:RELEASE_VERSION\][^\r\n]*\r?\n.*?)(?=\r?\n##\s*\[|\z)")
+          $section = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "## Clip2Skill $env:RELEASE_VERSION" }
+          $zipName = "Clip2Skill-windows-x64-$env:RELEASE_VERSION.zip"
+          $lines = @(
+              $section,
+              "",
+              "### 下载与校验",
+              "- 推荐下载压缩包 $zipName，解压后直接双击运行 Clip2Skill.exe（无需安装 Python）。",
+              "- 文件 SHA256 哈希见 SHA256SUMS.txt。",
+              "- 首次使用本地离线转写时需联网自动下载一次 whisper 模型（也可手动放置模型文件，详见 README.md）。"
+          )
+          ($lines -join "`n") | Out-File -FilePath (Join-Path $env:RUNNER_TEMP "notes.md") -Encoding utf8
+
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $notes = Join-Path $env:RUNNER_TEMP "notes.md"
+          $zip = "dist/Clip2Skill-windows-x64-$env:RELEASE_VERSION.zip"
+          $sums = "dist/SHA256SUMS.txt"
+          gh release view $env:RELEASE_TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+              gh release upload $env:RELEASE_TAG $zip $sums --clobber --repo $env:GH_REPO
+          } else {
+              gh release create $env:RELEASE_TAG $zip $sums --title "Clip2Skill $env:RELEASE_VERSION" --notes-file $notes --repo $env:GH_REPO
+          }

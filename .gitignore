@@ -1,0 +1,49 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+.venv*/
+py312_local/
+
+# PyInstaller build artifacts
+build/
+dist/
+*.spec
+
+# Downloaded / generated build-time assets (rebuilt by scripts/fetch_whisper_engine.py)
+src/assets/whisper-engine-win-x64.zip
+src/assets/WHISPER_CPP_LICENSE.txt
+
+# Local config / secrets (never commit API keys)
+config.json
+*.key
+*.pem
+.env
+.env.*
+
+# Test media & temporary outputs
+*.mp4
+*.wav
+*.mp3
+*.part
+test_*.py
+!tests/test_offline.py
+selftest_result.json
+offline_selftest_result.json
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

@@ -1,0 +1,54 @@
+name: Bug 反馈 / Bug report
+description: 报告软件运行异常、解析失败或打包/调用问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请先脱敏：不要在 Issue 中粘贴你的 API Key、个人 Cookie 或隐私视频内容。
+  - type: dropdown
+    id: source
+    attributes:
+      label: 你的使用方式
+      options:
+        - Releases 下载的打包 EXE
+        - 本地源码运行（python src/main.py）
+        - 自行打包（scripts/build.py）
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 软件版本
+      placeholder: "如 0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: 出问题环节
+      options:
+        - 抖音链接解析 / 视频下载
+        - 本地离线语音转写
+        - 云端语音转写接口
+        - 大模型提炼调用
+        - 知识库检索 / 去重 / 文件写入
+        - MCP（HTTP / stdio）或 HTTP 接入
+        - 其他
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤与期望行为
+      placeholder: |
+        1. ...
+        2. ...
+        期望结果：...
+        实际结果：...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 报错日志（请脱敏）
+      render: text
