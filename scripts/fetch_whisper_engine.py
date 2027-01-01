@@ -127,6 +127,9 @@ def ensure_engine_assets(repo_root: str = REPO_ROOT, force: bool = False, local_
                 f"官方引擎包校验失败！期望 size={ORIG_ZIP_SIZE}, sha256={ORIG_ZIP_SHA256}；"
                 f"实际 size={size}, sha256={digest}。请检查官方 release 是否被篡改或版本号是否更新。"
             )
+        _extract_and_pack(orig_zip, out_zip)
+    if not os.path.isfile(out_zip):
+        raise RuntimeError(f"引擎包生成失败，未找到输出文件：{out_zip}")
     print(f"[fetch-engine] 精简引擎 zip 生成完成：{out_zip}")
     return out_zip
 

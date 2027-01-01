@@ -25,9 +25,7 @@ def _force_utf8_console():
 def main():
     _force_utf8_console()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    # 当 --local-zip 未提供时由 build.py 从 ensure_engine_assets 拉取，这里不重复导入 print 阻塞问题
-    from fetch_whisper_engine import ensure_engine_assets, _force_utf8_console as _ff
-    _ff()
+    from fetch_whisper_engine import ensure_engine_assets
 
     local_zip = ""
     if "--local-zip" in sys.argv:
