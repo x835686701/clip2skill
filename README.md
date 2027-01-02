@@ -177,7 +177,7 @@ flowchart LR
     I --> J
 ```
 
-模块职责与贡献者开发指南详见 [docs/architecture.md](docs/architecture.md)。
+模块职责与贡献者开发指南详见 [docs/architecture.md](docs/architecture.md)；桌面界面的配色、字号、圆角与控件规范统一遵循 [docs/design-tokens.md](docs/design-tokens.md)。
 
 ## 本地开发与自行打包
 

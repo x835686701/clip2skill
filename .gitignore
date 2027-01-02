@@ -46,3 +46,10 @@ Thumbs.db
 desktop.ini
 .idea/
 .vscode/
+
+# Local design-rule reference library (not part of the shipped app)
+.design-rules/
+
+# Local agent / editor scratch files (not part of the shipped app)
+.workbuddy/
+*.miora

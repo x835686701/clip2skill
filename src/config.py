@@ -127,6 +127,18 @@ def default_config() -> dict:
         "auto_start_server": True,
         "filter_ads": True,
         "category_hint": "自动分类",
+        # 剪贴板自动解析：开启后后台监听剪贴板，复制到抖音分享链接即自动提炼入库
+        "auto_parse_enabled": False,
+        "auto_parse_interval": 3,      # 剪贴板轮询间隔（秒）
+        "auto_parse_silent": True,      # 自动任务静默入库，不弹完成提示窗
+        # 收藏夹登录态自动拉取
+        "favorite_poll_enabled": False,     # 是否后台定时拉取「我的收藏」
+        "favorite_poll_interval": 300,      # 收藏轮询间隔（秒）
+        "favorite_source": "browser",       # browser（本机浏览器扫码）/ cookie（手动粘贴 Cookie）
+        "favorite_profile_dir": "",         # 浏览器独立会话目录（留空则用应用目录下 browser_profile）
+        "douyin_cookie": "",                # 手动粘贴的网页版 Cookie（仅 cookie 来源使用，仅存本机）
+        "favorite_collection_id": "",       # 指定收藏夹 ID；空表示解析全部收藏
+        "favorite_collection_name": "",     # 指定收藏夹名称（仅用于界面展示）
     }
 
 

@@ -212,3 +212,101 @@ def test_generated_stdio_mcp_script(kb_env, fake_llm):
 
     cli = subprocess.run([sys.executable, script, "--search", "Godot"], capture_output=True, timeout=20)
     assert "Godot 转盘抽奖实现" in cli.stdout.decode("utf-8")
+
+
+def test_favorite_session_and_normalize(kb_env):
+    # 登录态读写（隔离在临时 CLIP2SKILL_HOME）
+    sess = douyin.load_favorite_session()
+    assert sess["seen"] == []
+    sess["source"] = "cookie"
+    sess["cookie"] = "sessionid=abc; sid_guard=xxx"
+    sess["account"] = "测试账号"
+    douyin.save_favorite_session(sess)
+    again = douyin.load_favorite_session()
+    assert again["account"] == "测试账号"
+    assert douyin.is_logged_in(again) is True
+
+    # 条目规范化：裸记录与嵌套 aweme_detail 两种形态
+    bare = douyin.normalize_favorite_item({
+        "aweme_id": "7625507988677086510", "desc": "入门教程", "author": {"nickname": "橙子"},
+    })
+    assert bare["aweme_id"] == "7625507988677086510"
+    assert bare["share_url"] == "https://www.douyin.com/video/7625507988677086510"
+    nested = douyin.normalize_favorite_item({
+        "aweme_detail": {"aweme_id": "7625507988677086511", "desc": "图文", "author": {"nickname": "梨"}, "is_image_post": True},
+    })
+    assert nested["aweme_id"] == "7625507988677086511"
+    assert nested["is_note"] is True
+    assert douyin.normalize_favorite_item({"desc": "没有 ID"}) is None
+
+    # 登录态判断
+    assert douyin.is_logged_in({"source": "browser"}) is False
+    assert douyin.is_logged_in({"source": "cookie", "cookie": "foo=bar"}) is False
+    assert douyin.is_logged_in({"source": "cookie", "cookie": "sessionid=x; sid_tt=y"}) is True
+
+    # 去重
+    items = douyin._dedupe_items([bare, nested, dict(bare)])
+    assert len(items) == 2
+
+    douyin.clear_favorite_session()
+    assert douyin.is_logged_in(douyin.load_favorite_session()) is False
+
+
+def test_default_config_has_favorite_fields():
+    cfg = default_config()
+    for key in ("favorite_poll_enabled", "favorite_poll_interval", "favorite_source", "favorite_profile_dir",
+                "douyin_cookie", "favorite_collection_id", "favorite_collection_name"):
+        assert key in cfg, key
+    assert cfg["favorite_source"] in ("browser", "cookie")
+    assert cfg["favorite_collection_id"] == ""  # 空表示解析全部收藏
+
+
+def test_collections_parse_multi_field_fallback():
+    payload = {"collections": [
+        {"collects_id": "c1", "collects_name": "技能", "count": 12},
+        {"id": "c2", "name": "教程", "item_count": 5},
+    ]}
+    colls = douyin._collect_collections(payload)
+    assert colls == [
+        {"collects_id": "c1", "name": "技能", "count": 12},
+        {"collects_id": "c2", "name": "教程", "count": 5},
+    ]
+    assert douyin._collect_collections(None) == []
+    assert douyin._collect_collections({}) == []
+
+
+def _contrast_ratio(fg: str, bg: str) -> float:
+    def _srgb(v: float) -> float:
+        v = v / 255.0
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+
+    def _lum(hexcolor: str) -> float:
+        h = hexcolor.lstrip("#")
+        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+        return 0.2126 * _srgb(r) + 0.7152 * _srgb(g) + 0.0722 * _srgb(b)
+
+    l1, l2 = _lum(fg), _lum(bg)
+    if l1 < l2:
+        l1, l2 = l2, l1
+    return (l1 + 0.05) / (l2 + 0.05)
+
+
+def test_interface_text_colors_meet_contrast_floor():
+    """gui.py 弱化灰 / 次要灰 / 成功绿在常用背景上达到 WCAG AA 4.5:1（数值与 gui.py 同步）。"""
+    muted = "#5F6672"
+    soft = "#616975"
+    green = "#15803D"
+    for bg in ("#FFFFFF", "#F3F4F6"):
+        assert _contrast_ratio(muted, bg) >= 4.5, (muted, bg)
+        assert _contrast_ratio(soft, bg) >= 4.5, (soft, bg)
+    for bg in ("#FFFFFF", "#F0F7F2"):
+        assert _contrast_ratio(green, bg) >= 4.5, (green, bg)
+
+
+def test_apple_blue_colors_meet_contrast_floor():
+    """靛蓝体系：主按钮白字 ≥4.5:1，浅底蓝文字 ≥4.5:1（数值与 gui.py 同步）。"""
+    assert _contrast_ratio("#FFFFFF", "#4F46E5") >= 4.5   # 主按钮白字
+    assert _contrast_ratio("#FFFFFF", "#4338CA") >= 4.5   # 悬停深态白字
+    assert _contrast_ratio("#4F46E5", "#FFFFFF") >= 4.5  # 白底蓝文字
+    assert _contrast_ratio("#4F46E5", "#EEF2FF") >= 4.5  # 浅蓝底蓝文字
+
